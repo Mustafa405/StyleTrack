@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>StyleTrack</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIlN0eWxlVHJhY2siLAogICJzaG9ydF9uYW1lIjogIlN0eWxlVHJhY2siLAogICJzdGFydF91cmwiOiAiLiIsCiAgImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsCiAgImJhY2tncm91bmRfY29sb3IiOiAiI2YwZjRmdmYiLAogICJ0aGVtZV9jb2xvciI6ICIjNGY0NmU1IiwKICAiaWNvbnMiOiBbCiAgICB7CiAgICAgICJzcmMiOiAiaHR0cHM6Ly9jZG4taWNvbnMtcG5nLmZyZWVwaWsuY29tLzI1Ni8zMTU5LzMxNTk2MjkucG5nIiwKICAgICAgInNpemVzIjogIjI1NngyNTYiLAogICAgICAidHlwZSI6ICJpbWFnZS9wbmciCiAgICB9CiAgXQp9">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap');
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #f0f4ff;
+            color: #1e293b;
+            overscroll-behavior-y: contain; /* Prevents pull-to-refresh on mobile */
+        }
+
+        .tab-active {
+            background-color: #4f46e5;
+            color: white !important;
+        }
+
+        .card {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 20px;
+        }
+
+        .input-style {
+            background-color: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px;
+            outline: none;
+            width: 100%;
+            font-size: 16px; /* Prevents iOS zoom on focus */
+        }
+
+        .input-style:focus { border-color: #4f46e5; }
+
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.2s ease-out; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .btn-primary {
+            background-color: #4f46e5;
+            color: white;
+            font-weight: 700;
+            border-radius: 14px;
+            padding: 14px;
+            transition: all 0.2s;
+            touch-action: manipulation;
+        }
+
+        .btn-primary:active { transform: scale(0.96); }
+        .repeat-warning { border: 2px solid #f87171; background-color: #fef2f2; }
+    </style>
+</head>
+<body class="pb-20">
+
+    <div class="max-w-md mx-auto px-5">
+        <header class="py-6 text-center">
+            <h1 class="text-3xl font-extrabold text-indigo-600 tracking-tight">StyleTrack</h1>
+            <p class="text-slate-400 font-medium text-xs uppercase tracking-widest">My Wardrobe Manager</p>
+        </header>
+
+        <nav class="bg-white border-2 border-slate-200 p-1.5 flex rounded-2xl mb-6 shadow-sm sticky top-4 z-50">
+            <button onclick="showPage('dash', this)" class="nav-btn tab-active flex-1 py-3 rounded-xl text-sm font-bold transition-all">Today</button>
+            <button onclick="showPage('wardrobe', this)" class="nav-btn flex-1 py-3 rounded-xl text-sm font-bold text-slate-500 transition-all">Closet</button>
+            <button onclick="showPage('history', this)" class="nav-btn flex-1 py-3 rounded-xl text-sm font-bold text-slate-500 transition-all">History</button>
+        </nav>
+
+        <!-- DASHBOARD -->
+        <div id="dash" class="page active">
+            <div class="card p-6 mb-6 shadow-sm">
+                <h2 class="text-lg font-bold mb-4 text-slate-800 text-center">Current Outfit</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-[10px] font-bold uppercase text-slate-400 mb-1 block ml-1">Top</label>
+                        <select id="s-shirt" class="input-style font-semibold text-slate-700"></select>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold uppercase text-slate-400 mb-1 block ml-1">Bottom</label>
+                        <select id="s-pant" class="input-style font-semibold text-slate-700"></select>
+                    </div>
+                    <button onclick="logOutfit()" class="btn-primary w-full mt-2 shadow-lg shadow-indigo-100">
+                        Log Entry
+                    </button>
+                </div>
+            </div>
+
+            <h3 class="font-bold text-slate-800 mb-4 px-1 flex items-center gap-2">
+                Recent
+                <span class="h-[2px] flex-1 bg-slate-200"></span>
+            </h3>
+            <div id="dash-list" class="space-y-3"></div>
+        </div>
+
+        <!-- CLOSET -->
+        <div id="wardrobe" class="page">
+            <div class="card p-6 mb-6 shadow-sm">
+                <h2 class="text-lg font-bold mb-4">Add Item</h2>
+                <div class="space-y-4">
+                    <div class="flex gap-3">
+                        <select id="n-type" class="flex-1 input-style font-semibold">
+                            <option value="shirts">Top</option>
+                            <option value="pants">Bottom</option>
+                        </select>
+                        <div class="border-2 border-slate-200 p-1 rounded-xl bg-white flex items-center">
+                            <input type="color" id="n-color" value="#4f46e5" class="w-10 h-10 border-none bg-transparent cursor-pointer">
+                        </div>
+                    </div>
+                    <input type="text" id="n-label" placeholder="Description" class="input-style font-semibold">
+                    <button onclick="addToWardrobe()" class="w-full bg-emerald-500 text-white font-bold py-4 rounded-xl shadow-lg shadow-emerald-50">
+                        Add to Closet
+                    </button>
+                </div>
+            </div>
+            <div id="wardrobe-list" class="grid grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- HISTORY -->
+        <div id="history" class="page">
+            <div id="history-list" class="space-y-2"></div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-full font-bold text-sm opacity-0 transition-opacity pointer-events-none z-50"></div>
+
+    <script>
+        // SERVICE WORKER REGISTRATION (Needed for Installation)
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                self.addEventListener('install', (e) => self.skipWaiting());
+                self.addEventListener('fetch', (e) => e.respondWith(fetch(e.request)));
+            `;
+            const blob = new Blob([swCode], { type: 'text/javascript' });
+            const swUrl = URL.createObjectURL(blob);
+            navigator.serviceWorker.register(swUrl);
+        }
+
+        let wardrobe = JSON.parse(localStorage.getItem('st_v3_wardrobe')) || { shirts: [], pants: [] };
+        let logs = JSON.parse(localStorage.getItem('st_v3_logs')) || [];
+
+        function saveData() {
+            localStorage.setItem('st_v3_wardrobe', JSON.stringify(wardrobe));
+            localStorage.setItem('st_v3_logs', JSON.stringify(logs));
+        }
+
+        function showPage(id, btn) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.classList.remove('tab-active');
+                b.classList.add('text-slate-500');
+            });
+            document.getElementById(id).classList.add('active');
+            btn.classList.add('tab-active');
+            btn.classList.remove('text-slate-500');
+            window.scrollTo(0, 0);
+        }
+
+        function addToWardrobe() {
+            const type = document.getElementById('n-type').value;
+            const label = document.getElementById('n-label').value.trim();
+            const color = document.getElementById('n-color').value;
+            if (!label) return showToast("Enter a name");
+            wardrobe[type].push({ id: Date.now(), label, color });
+            saveData();
+            document.getElementById('n-label').value = '';
+            renderAll();
+            showToast("Saved");
+        }
+
+        function deleteItem(type, id) {
+            if(!confirm("Remove item?")) return;
+            wardrobe[type] = wardrobe[type].filter(i => i.id !== id);
+            saveData();
+            renderAll();
+        }
+
+        function logOutfit() {
+            const sId = document.getElementById('s-shirt').value;
+            const pId = document.getElementById('s-pant').value;
+            if (!sId || !pId) return showToast("Closet is empty");
+            const shirt = wardrobe.shirts.find(i => i.id == sId);
+            const pant = wardrobe.pants.find(i => i.id == pId);
+            logs.unshift({
+                id: Date.now(),
+                shirt,
+                pant,
+                date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+            });
+            saveData();
+            renderAll();
+            showToast("Logged");
+        }
+
+        function deleteLog(id) {
+            logs = logs.filter(l => l.id !== id);
+            saveData();
+            renderAll();
+        }
+
+        function renderAll() {
+            const s = document.getElementById('s-shirt');
+            const p = document.getElementById('s-pant');
+            s.innerHTML = wardrobe.shirts.map(i => `<option value="${i.id}">${i.label}</option>`).join('') || '<option value="">(Empty)</option>';
+            p.innerHTML = wardrobe.pants.map(i => `<option value="${i.id}">${i.label}</option>`).join('') || '<option value="">(Empty)</option>';
+
+            const wList = document.getElementById('wardrobe-list');
+            const allW = [...wardrobe.shirts.map(i=>({...i,t:'shirts'})), ...wardrobe.pants.map(i=>({...i,t:'pants'}))];
+            wList.innerHTML = allW.map(i => `
+                <div class="card p-3 relative bg-white">
+                    <div class="w-6 h-6 rounded-full border mb-1" style="background:${i.color}"></div>
+                    <div class="text-[9px] font-bold uppercase text-indigo-500">${i.t === 'shirts' ? 'Top' : 'Bottom'}</div>
+                    <div class="font-bold text-xs truncate">${i.label}</div>
+                    <button onclick="deleteItem('${i.t}', ${i.id})" class="absolute top-1 right-1 text-slate-300 p-1">×</button>
+                </div>
+            `).join('') || '<p class="col-span-2 text-center py-10 text-slate-400">Empty</p>';
+
+            const dList = document.getElementById('dash-list');
+            const recent = logs.slice(0, 5);
+            dList.innerHTML = recent.map((l, idx) => {
+                const isRep = recent.some((o, oIdx) => idx !== oIdx && (o.shirt.id === l.shirt.id || o.pant.id === l.pant.id));
+                return `
+                    <div class="card p-4 flex items-center justify-between ${isRep ? 'repeat-warning' : 'bg-white'}">
+                        <div class="flex items-center gap-3">
+                            <div class="flex -space-x-2">
+                                <div class="w-8 h-8 rounded-full border-2 border-white" style="background:${l.shirt.color}"></div>
+                                <div class="w-8 h-8 rounded-full border-2 border-white" style="background:${l.pant.color}"></div>
+                            </div>
+                            <div>
+                                <div class="text-[9px] font-bold text-slate-400 uppercase">${l.date}</div>
+                                <div class="text-xs font-bold">${l.shirt.label} / ${l.pant.label}</div>
+                            </div>
+                        </div>
+                        <button onclick="deleteLog(${l.id})" class="text-slate-300">×</button>
+                    </div>
+                `;
+            }).join('') || '<div class="card p-10 text-center text-slate-300">No logs</div>';
+
+            const hList = document.getElementById('history-list');
+            hList.innerHTML = logs.map(l => `
+                <div class="bg-white border p-3 rounded-xl flex items-center justify-between text-xs font-bold">
+                    <span>${l.date}: ${l.shirt.label} & ${l.pant.label}</span>
+                    <button onclick="deleteLog(${l.id})" class="text-slate-300">×</button>
+                </div>
+            `).join('');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg; t.style.opacity = '1';
+            setTimeout(() => t.style.opacity = '0', 1500);
+        }
+
+        renderAll();
+    </script>
+</body>
+</html>
+
+  
